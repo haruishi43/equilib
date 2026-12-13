@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 
 from functools import lru_cache
-from typing import Dict, List, Optional, Tuple
+from typing import Dict, Optional, Tuple
 
 import numpy as np
 import torch
@@ -16,6 +16,7 @@ from equilib.torch_utils import (
     get_device,
     pi,
 )
+from equilib.torch_utils.rotation import Rotation
 
 
 @lru_cache(maxsize=128)
@@ -95,7 +96,7 @@ def convert_grid(M: torch.Tensor, h_equi: int, w_equi: int) -> torch.Tensor:
 
 def run(
     equi: torch.Tensor,
-    rots: List[Dict[str, float]],
+    rots: list[Rotation],
     height: int,
     width: int,
     fov_x: float,
@@ -246,7 +247,7 @@ def run(
 
 def get_bounding_fov(
     equi: torch.Tensor,
-    rots: List[Dict[str, float]],
+    rots: list[Rotation],
     height: int,
     width: int,
     fov_x: float,

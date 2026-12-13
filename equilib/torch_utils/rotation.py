@@ -1,10 +1,13 @@
 #!/usr/bin/env python3
 
-from typing import Dict, List
+from typing import Union
 
 import numpy as np
 
 import torch
+
+RotationAngle = Union[float, torch.Tensor]
+Rotation = dict[str, RotationAngle]
 
 
 def create_global2camera_rotation_matrix(
@@ -25,9 +28,9 @@ def create_global2camera_rotation_matrix(
 
 
 def create_rotation_matrix(
-    roll: float,
-    pitch: float,
-    yaw: float,
+    roll: RotationAngle,
+    pitch: RotationAngle,
+    yaw: RotationAngle,
     z_down: bool = True,
     dtype: torch.dtype = torch.float32,
     device: torch.device = torch.device("cpu"),
@@ -35,13 +38,38 @@ def create_rotation_matrix(
     """Create Rotation Matrix
 
     params:
-    - roll, pitch, yaw (float): in radians
+    - roll, pitch, yaw (float or scalar torch.Tensor): angles in radians
     - z_down (bool): flips pitch and yaw directions
     - dtype (torch.dtype): data types
 
     returns:
     - R (torch.Tensor): 3x3 rotation matrix
     """
+
+    # Keep tensor angles in Torch so rendering can propagate gradients.
+    if any(torch.is_tensor(angle) for angle in (roll, pitch, yaw)):
+        if not z_down:
+            pitch = -pitch
+            yaw = -yaw
+        tensor_angles = torch.stack(
+            [
+                torch.as_tensor(angle, dtype=dtype, device=device)
+                for angle in (roll, pitch, yaw)
+            ]
+        )
+        cr, cp, cy = tensor_angles.cos().unbind()
+        sr, sp, sy = tensor_angles.sin().unbind()
+        zero, one = tensor_angles.new_tensor([0, 1]).unbind()
+        R_x = torch.stack(
+            (one, zero, zero, zero, cr, -sr, zero, sr, cr)
+        ).reshape(3, 3)
+        R_y = torch.stack(
+            (cp, zero, sp, zero, one, zero, -sp, zero, cp)
+        ).reshape(3, 3)
+        R_z = torch.stack(
+            (cy, -sy, zero, sy, cy, zero, zero, zero, one)
+        ).reshape(3, 3)
+        return R_z @ R_y @ R_x
 
     # calculate rotation about the x-axis
     R_x = torch.tensor(
@@ -132,7 +160,7 @@ def create_rotation_matrix_at_once(
 
 
 def create_rotation_matrices(
-    rots: List[Dict[str, float]],
+    rots: list[Rotation],
     z_down: bool = True,
     dtype: torch.dtype = torch.float32,
     device: torch.device = torch.device("cpu"),

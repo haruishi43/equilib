@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
 
-from typing import Dict, List, Union
+from typing import Dict, Union
 
 import numpy as np
 
 import torch
+
+from equilib.torch_utils.rotation import Rotation
 
 from .numpy import get_bounding_fov as get_bfov_numpy, run as run_numpy
 from .torch import get_bounding_fov as get_bfov_torch, run as run_torch
@@ -12,7 +14,7 @@ from .torch import get_bounding_fov as get_bfov_torch, run as run_torch
 __all__ = ["Equi2Pers", "equi2pers"]
 
 ArrayLike = Union[np.ndarray, torch.Tensor]
-Rot = Union[Dict[str, float], List[Dict[str, float]]]
+Rot = Union[Rotation, list[Rotation]]
 
 
 class Equi2Pers(object):
@@ -98,7 +100,8 @@ def equi2pers(
     """
     params:
     - equi
-    - rots
+    - rots: roll, pitch and yaw angles in radians. Scalar angle tensors are
+      supported for PyTorch inputs.
     - height, width (int): perspective size
     - fov_x (float): perspective image fov of x-axis
     - z_down (bool)
