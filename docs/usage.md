@@ -85,10 +85,11 @@ with dimensions `BxCxHxW` or `CxHxW`.
     )
     ```
 
-For a floating-point PyTorch image, pass scalar tensors as rotation angles to
-differentiate the perspective image with respect to those angles. Set
-`requires_grad=True` on the angles you want to optimize and use the native
-bilinear sampler (`backend="native"`, `mode="bilinear"`).
+For a floating-point PyTorch image, pass scalar tensors for rotation angles or
+`fov_x` to differentiate the perspective image with respect to those values.
+The horizontal field of view is in degrees and is shared by all images in a
+batch. Set `requires_grad=True` on the values you want to optimize and use the
+native bilinear sampler (`backend="native"`, `mode="bilinear"`).
 
 ## Other transforms
 

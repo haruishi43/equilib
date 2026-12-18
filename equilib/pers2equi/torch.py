@@ -14,13 +14,13 @@ from equilib.torch_utils import (
     create_rotation_matrices,
     get_device,
 )
+from equilib.torch_utils.intrinsic import FieldOfView
 
 
-@lru_cache(maxsize=128)
 def create_global2cam_matrix(
     height: int,
     width: int,
-    fov_x: float,
+    fov_x: FieldOfView,
     skew: float = 0.0,
     dtype: torch.dtype = torch.float32,
     device: torch.device = torch.device("cpu"),
@@ -38,13 +38,16 @@ def create_global2cam_matrix(
     return K @ g2c_rot.T
 
 
+_cached_global2cam_matrix = lru_cache(maxsize=128)(create_global2cam_matrix)
+
+
 def prep_matrices(
     height: int,
     width: int,
     h_pers: int,
     w_pers: int,
     batch: int,
-    fov_x: float,
+    fov_x: FieldOfView,
     skew: float = 0.0,
     dtype: torch.dtype = torch.float32,
     device: torch.device = torch.device("cpu"),
@@ -53,7 +56,12 @@ def prep_matrices(
         height=height, width=width, batch=batch, dtype=dtype, device=device
     )
     m = m.unsqueeze(-1)
-    G = create_global2cam_matrix(
+    make_matrix = (
+        create_global2cam_matrix
+        if isinstance(fov_x, torch.Tensor)
+        else _cached_global2cam_matrix
+    )
+    G = make_matrix(
         height=h_pers,
         width=w_pers,
         fov_x=fov_x,
@@ -99,7 +107,7 @@ def run(
     rots: List[Dict[str, float]],
     height: int,
     width: int,
-    fov_x: float,
+    fov_x: FieldOfView,
     skew: float,
     z_down: bool,
     mode: str,
@@ -189,10 +197,10 @@ def run(
 
     # create grid and transform matrix
     # NOTE: `m` and `G` are rotation-invariant, so the class API can pass a
-    # bounded `cache` dict to reuse them across calls with the same input
-    # shape/dtype.
+    # bounded `cache` dict for numeric fields of view. A tensor field of
+    # view requires a fresh grid on each call.
     m, G = cached_grid(
-        cache,
+        None if isinstance(fov_x, torch.Tensor) else cache,
         # fov_x/skew are call-time args here (unlike equi2pers) and feed `G`,
         # so they must be part of the key.
         (bs, tmp_dtype, tmp_device, h_pers, w_pers, fov_x, skew),
