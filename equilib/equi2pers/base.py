@@ -6,6 +6,7 @@ import numpy as np
 
 import torch
 
+from equilib.torch_utils.intrinsic import FieldOfView
 from equilib.torch_utils.rotation import Rotation
 
 from .numpy import get_bounding_fov as get_bfov_numpy, run as run_numpy
@@ -21,7 +22,8 @@ class Equi2Pers(object):
     """
     params:
     - height, width (int): perspective size
-    - fov_x (float): perspective image fov of x-axis
+    - fov_x (float or scalar tensor): horizontal field of view in degrees.
+      Scalar tensors are supported for PyTorch inputs.
     - skew (float): skew intrinsic parameter
     - sampling_method (str)
     - z_down (bool)
@@ -41,7 +43,7 @@ class Equi2Pers(object):
         self,
         height: int,
         width: int,
-        fov_x: float,
+        fov_x: FieldOfView,
         skew: float = 0.0,
         z_down: bool = False,
         mode: str = "bilinear",
@@ -90,7 +92,7 @@ def equi2pers(
     rots: Rot,
     height: int,
     width: int,
-    fov_x: float,
+    fov_x: FieldOfView,
     skew: float = 0.0,
     mode: str = "bilinear",
     z_down: bool = False,
@@ -103,7 +105,8 @@ def equi2pers(
     - rots: roll, pitch and yaw angles in radians. Scalar angle tensors are
       supported for PyTorch inputs.
     - height, width (int): perspective size
-    - fov_x (float): perspective image fov of x-axis
+    - fov_x (float or scalar tensor): horizontal field of view in degrees.
+      Scalar tensors are supported for PyTorch inputs.
     - z_down (bool)
     - skew (float): skew intrinsic parameter
 
@@ -172,7 +175,7 @@ def get_bounding_fov(
     rots: Rot,
     height: int,
     width: int,
-    fov_x: float,
+    fov_x: FieldOfView,
     skew: float = 0.0,
     z_down: bool = False,
 ) -> np.ndarray:
