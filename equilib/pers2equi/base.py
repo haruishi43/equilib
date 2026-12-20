@@ -6,6 +6,8 @@ import numpy as np
 
 import torch
 
+from equilib.torch_utils.intrinsic import FieldOfView
+
 from .numpy import run as run_numpy
 from .torch import run as run_torch
 
@@ -50,7 +52,7 @@ class Pers2Equi(object):
         self._cache: Dict = {}
 
     def __call__(
-        self, pers: ArrayLike, rots: Rot, fov_x: float, **kwargs
+        self, pers: ArrayLike, rots: Rot, fov_x: FieldOfView, **kwargs
     ) -> ArrayLike:
         return pers2equi(
             pers=pers,
@@ -82,7 +84,7 @@ def pers2equi(
     rots: Rot,
     height: int,
     width: int,
-    fov_x: float,
+    fov_x: FieldOfView,
     skew: float = 0.0,
     mode: str = "bilinear",
     z_down: bool = False,
@@ -94,7 +96,8 @@ def pers2equi(
     - equi
     - rots
     - height, width (int): perspective size
-    - fov_x (float): perspective image fov of x-axis
+    - fov_x (float or scalar tensor): horizontal field of view in degrees.
+      Scalar tensors are supported for PyTorch inputs.
     - z_down (bool)
     - skew (float): skew intrinsic parameter
 

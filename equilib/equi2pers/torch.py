@@ -16,14 +16,14 @@ from equilib.torch_utils import (
     get_device,
     pi,
 )
+from equilib.torch_utils.intrinsic import FieldOfView
 from equilib.torch_utils.rotation import Rotation
 
 
-@lru_cache(maxsize=128)
 def create_cam2global_matrix(
     height: int,
     width: int,
-    fov_x: float,
+    fov_x: FieldOfView,
     skew: float = 0.0,
     dtype: torch.dtype = torch.float32,
     device: torch.device = torch.device("cpu"),
@@ -41,11 +41,14 @@ def create_cam2global_matrix(
     return g2c_rot @ K.inverse()
 
 
+_cached_cam2global_matrix = lru_cache(maxsize=128)(create_cam2global_matrix)
+
+
 def prep_matrices(
     height: int,
     width: int,
     batch: int,
-    fov_x: float,
+    fov_x: FieldOfView,
     skew: float = 0.0,
     dtype: torch.dtype = torch.float32,
     device: torch.device = torch.device("cpu"),
@@ -54,7 +57,13 @@ def prep_matrices(
         height=height, width=width, batch=batch, dtype=dtype, device=device
     )
     m = m.unsqueeze(-1)
-    G = create_cam2global_matrix(
+    # A tensor can change value in place and can carry an autograd graph.
+    make_matrix = (
+        create_cam2global_matrix
+        if isinstance(fov_x, torch.Tensor)
+        else _cached_cam2global_matrix
+    )
+    G = make_matrix(
         height=height,
         width=width,
         fov_x=fov_x,
@@ -99,7 +108,7 @@ def run(
     rots: list[Rotation],
     height: int,
     width: int,
-    fov_x: float,
+    fov_x: FieldOfView,
     skew: float,
     z_down: bool,
     mode: str,
@@ -113,7 +122,7 @@ def run(
     - equi (torch.Tensor): 4 dims (b, c, h, w)
     - rots (List[dict]): dict of ('yaw', 'pitch', 'roll')
     - height, width (int): height and width of perspective view
-    - fov_x (float): fov of horizontal axis in degrees
+    - fov_x (float or scalar tensor): horizontal field of view in degrees
     - skew (float): skew of the camera
     - z_down (bool)
     - mode (str): sampling mode for grid_sample
@@ -189,10 +198,10 @@ def run(
 
     # create grid and transform matrix
     # NOTE: `m` and `G` are rotation-invariant, so the class API can pass a
-    # bounded `cache` dict to reuse them across calls with the same input
-    # shape/dtype.
+    # bounded `cache` dict for a numeric field of view and the same input
+    # shape/dtype. A tensor field of view requires a fresh grid on each call.
     m, G = cached_grid(
-        cache,
+        None if isinstance(fov_x, torch.Tensor) else cache,
         (bs, tmp_dtype, tmp_device),
         lambda: prep_matrices(
             height=height,
@@ -250,7 +259,7 @@ def get_bounding_fov(
     rots: list[Rotation],
     height: int,
     width: int,
-    fov_x: float,
+    fov_x: FieldOfView,
     skew: float,
     z_down: bool,
 ) -> torch.Tensor:
@@ -346,7 +355,7 @@ def get_bounding_fov(
 
     bboxs = torch.stack(bboxs, dim=1)
 
-    bboxs = bboxs.numpy()
+    bboxs = bboxs.detach().numpy()
     bboxs = np.rint(bboxs).astype(np.int64)
 
     return bboxs
