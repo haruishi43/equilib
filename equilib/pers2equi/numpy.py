@@ -219,12 +219,12 @@ def run(
 
     mask = (grid[:, 0] < 0) | (grid[:, 1] < 0)
     mask = mask[:, None].repeat(pers.shape[1], axis=1)
-    out[mask] = 0
 
     out = (
         out.astype(pers_dtype)
         if pers_dtype == np.dtype(np.uint8) or not clip_output
         else np.clip(out, np.min(pers), np.max(pers))
     )
+    out[mask] = 0
 
     return out
