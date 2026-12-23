@@ -251,11 +251,11 @@ def run(
 
     # NOTE: we assume that `out` keeps it's dtype
 
-    out[mask] = 0
     out = (
         out.type(pers_dtype)
         if pers_dtype == torch.uint8 or not clip_output
         else torch.clip(out, torch.min(pers), torch.max(pers))
     )
+    out[mask] = 0
 
     return out
