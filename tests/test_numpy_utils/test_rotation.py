@@ -108,3 +108,16 @@ def bench_rotation_matrix():
 
 if __name__ == "__main__":
     bench_rotation_matrix()
+
+
+@pytest.mark.parametrize("z_down", [True, False])
+def test_rotation_matrix_at_once_with_all_angles(z_down):
+    rot = {"roll": 0.3, "pitch": 0.5, "yaw": 0.7}
+    kwargs = {"z_down": z_down, "dtype": np.float64}
+
+    np.testing.assert_allclose(
+        np.asarray(create_rotation_matrix_at_once(**rot, **kwargs)),
+        np.asarray(create_rotation_matrix(**rot, **kwargs)),
+        rtol=0,
+        atol=1e-12,
+    )
