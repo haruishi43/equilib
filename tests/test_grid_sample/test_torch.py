@@ -6,6 +6,7 @@ import torch
 
 import pytest
 
+from equilib.grid_sample import numpy_grid_sample
 from equilib.grid_sample.torch import grid_sample
 
 from tests.grid_sample.helpers import create_batch_data, make_copies
@@ -1033,3 +1034,23 @@ def test_native_vs_scipy_gpu(
     assert close, "ERR: two arrays were not close"
     assert err_mse < atol
     assert err_mae < atol
+
+
+def test_pure_bilinear_matches_numpy():
+    rng = np.random.default_rng(0)
+    img = rng.random((2, 3, 16, 32))
+    # (y, x) coordinates inside the image
+    grid = rng.random((2, 2, 8, 8)) * np.array([15, 31]).reshape(1, 2, 1, 1)
+
+    out = grid_sample(
+        img=torch.from_numpy(img),
+        grid=torch.from_numpy(grid.copy()),
+        out=torch.empty((2, 3, 8, 8), dtype=torch.float64),
+        mode="bilinear",
+        backend="pure",
+    )
+    expected = numpy_grid_sample(
+        img=img, grid=grid, out=np.empty((2, 3, 8, 8)), mode="bilinear"
+    )
+
+    np.testing.assert_allclose(out.numpy(), expected, rtol=0, atol=1e-12)
