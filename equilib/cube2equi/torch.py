@@ -348,6 +348,10 @@ def run(
         img=horizon, grid=grid, out=out, mode=mode, backend=backend
     )
 
+    # bicubic can overshoot, which would wrap around when cast to uint8
+    if horizon_dtype == torch.uint8:
+        out.clamp_(0, 255)
+
     out = (
         out.type(horizon_dtype)
         if horizon_dtype == torch.uint8 or not clip_output
