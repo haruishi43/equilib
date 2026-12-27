@@ -243,6 +243,10 @@ def run(
         backend=backend,
     )
 
+    # the cast to uint8 truncates, and wraps around if bicubic overshoots
+    if equi_dtype == torch.uint8:
+        out.round_().clamp_(0, 255)
+
     # NOTE: we assume that `out` keeps it's dtype
 
     out = (
