@@ -183,7 +183,7 @@ If this project was helpful to your work, please cite it:
   author = {Haruya Ishikawa},
   title = {PyEquilib: Processing Equirectangular Images with Python},
   url = {https://github.com/haruishi43/equilib},
-  version = {0.6.0},
+  version = {0.7.0},
   year = {2021},
 }
 ```
