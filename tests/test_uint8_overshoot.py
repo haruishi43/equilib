@@ -48,4 +48,18 @@ def test_bicubic_overshoot_saturates_for_uint8(name, to_input):
 
     assert ref.min() < -1 and ref.max() > 256
     assert out.dtype == np.uint8
-    np.testing.assert_array_equal(out, np.clip(ref, 0, 255).astype(np.uint8))
+    expected = np.rint(np.clip(ref, 0, 255)).astype(np.uint8)
+    np.testing.assert_array_equal(out, expected)
+
+
+@pytest.mark.parametrize("to_input", [np.asarray, torch.from_numpy])
+@pytest.mark.parametrize("name", list(TRANSFORMS))
+def test_uint8_is_rounded_to_nearest(name, to_input):
+    img = np.random.default_rng(0).integers(0, 256, (3, 96, 192))
+
+    transform = TRANSFORMS[name]
+    out = np.asarray(transform(to_input(img.astype(np.uint8))))
+    ref = np.asarray(transform(to_input(img.astype(np.float32))))
+
+    assert out.dtype == np.uint8
+    np.testing.assert_array_equal(out, np.rint(ref).astype(np.uint8))
