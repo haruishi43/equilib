@@ -190,6 +190,10 @@ def run(
     else:
         out = numpy_grid_sample(img=equi, grid=grid, out=out, mode=mode)
 
+    # bicubic can overshoot, which would wrap around when cast to uint8
+    if equi_dtype == np.dtype(np.uint8):
+        np.clip(out, 0, 255, out=out)
+
     # clip by input
     out = (
         out.astype(equi_dtype)

@@ -228,6 +228,10 @@ def run(
         img=equi, grid=grid, out=out, mode=mode, backend=backend
     )
 
+    # bicubic can overshoot, which would wrap around when cast to uint8
+    if equi_dtype == torch.uint8:
+        out.clamp_(0, 255)
+
     # clip by input
     out = (
         out.type(equi_dtype)

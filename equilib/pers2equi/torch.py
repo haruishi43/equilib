@@ -249,6 +249,10 @@ def run(
         backend=backend,
     )
 
+    # bicubic can overshoot, which would wrap around when cast to uint8
+    if pers_dtype == torch.uint8:
+        out.clamp_(0, 255)
+
     # NOTE: we assume that `out` keeps it's dtype
 
     out[mask] = 0
