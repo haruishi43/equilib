@@ -319,9 +319,9 @@ def run(
             img=horizon, grid=grid, out=out, cube_face_id=tp
         )
 
-    # bicubic can overshoot, which would wrap around when cast to uint8
+    # the cast to uint8 truncates, and wraps around if bicubic overshoots
     if horizon_dtype == np.dtype(np.uint8):
-        np.clip(out, 0, 255, out=out)
+        out = np.clip(np.rint(out), 0, 255)
 
     # clip by the input
     out = (
