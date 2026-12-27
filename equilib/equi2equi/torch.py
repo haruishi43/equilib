@@ -174,8 +174,8 @@ def run(
 
     # FIXME: putting `grid` to device since `pure`'s bilinear interpolation requires it
     # FIXME: better way of forcing `grid` to be the same dtype?
-    if src.dtype != grid.dtype:
-        grid = grid.type(src.dtype)
+    if grid.dtype != dtype:
+        grid = grid.type(dtype)
     if src.device != grid.device:
         grid = grid.to(src.device)
 
