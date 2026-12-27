@@ -210,6 +210,10 @@ def run(
             mode=mode,
         )
 
+    # the cast to uint8 truncates, and wraps around if bicubic overshoots
+    if equi_dtype == np.dtype(np.uint8):
+        out = np.clip(np.rint(out), 0, 255)
+
     out = (
         out.astype(equi_dtype)
         if equi_dtype == np.dtype(np.uint8) or not clip_output
