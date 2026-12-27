@@ -49,6 +49,8 @@ class Equi2Equi(object):
         self._cache: Dict = {}
 
     def __call__(self, src: ArrayLike, rots: Rot, **kwargs) -> ArrayLike:
+        kwargs.setdefault("height", self.height)
+        kwargs.setdefault("width", self.width)
         return equi2equi(
             src=src,
             rots=rots,
