@@ -44,7 +44,7 @@ def bilinear(
         p00 = img[i][:, min_ys, min_xs]
         p10 = img[i][:, max_ys, min_xs]
         p01 = img[i][:, min_ys, max_xs]
-        p11 = img[i][:, min_ys, max_xs]
+        p11 = img[i][:, max_ys, max_xs]
 
         out[i, ...] = interp2d(p00, p10, p01, p11, dy, dx)
 

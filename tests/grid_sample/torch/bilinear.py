@@ -51,7 +51,7 @@ def faster_bilinear(
         p00 = img[b][:, min_ys, min_xs]
         p10 = img[b][:, max_ys, min_xs]
         p01 = img[b][:, min_ys, max_xs]
-        p11 = img[b][:, min_ys, max_xs]
+        p11 = img[b][:, max_ys, max_xs]
 
         out[b, ...] = interp2d(p00, p10, p01, p11, dy, dx)
 
