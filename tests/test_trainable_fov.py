@@ -6,6 +6,9 @@ from equilib import Equi2Pers, Pers2Equi, equi2pers, pers2equi
 
 IMAGE = torch.arange(32 * 64, dtype=torch.float64).reshape(1, 32, 64) / 2048
 ROTATION = {"roll": 0.17, "pitch": -0.21, "yaw": 0.32}
+# torch.matmul can take another path when an input requires grad, so tensor and
+# float fields of view can differ by rounding, depending on the CPU
+ATOL = 1e-12
 
 
 @pytest.mark.parametrize("z_down", [False, True])
@@ -20,7 +23,7 @@ def test_equi2pers_trainable_fov(z_down):
         )
 
     output = render(fov)
-    torch.testing.assert_close(output, render(58.0), rtol=0, atol=0)
+    torch.testing.assert_close(output, render(58.0), rtol=0, atol=ATOL)
     (gradient,) = torch.autograd.grad(output.square().sum(), fov)
     assert gradient.isfinite() and abs(gradient) > 1e-8
     assert torch.autograd.gradcheck(render, (fov,))
@@ -39,7 +42,7 @@ def test_trainable_fov_updates_on_repeated_class_calls():
         expected = equi2pers(
             IMAGE, ROTATION, height=3, width=4, fov_x=fov.item()
         )
-        torch.testing.assert_close(output, expected, rtol=0, atol=0)
+        torch.testing.assert_close(output, expected, rtol=0, atol=ATOL)
         (output - target).square().sum().backward()
         optimizer.step()
 
@@ -70,7 +73,7 @@ def test_pers2equi_tensor_fov_tracks_changes_and_gradients():
             fov_x=fov.item(),
             clip_output=False,
         )
-        torch.testing.assert_close(output, expected, rtol=0, atol=0)
+        torch.testing.assert_close(output, expected, rtol=0, atol=ATOL)
         (gradient,) = torch.autograd.grad(output.square().sum(), fov)
         assert gradient.isfinite() and abs(gradient) > 1e-8
         with torch.no_grad():
