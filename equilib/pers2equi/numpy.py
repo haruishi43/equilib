@@ -217,6 +217,10 @@ def run(
             mode=mode,
         )
 
+    # the cast to uint8 truncates, and wraps around if bicubic overshoots
+    if pers_dtype == np.dtype(np.uint8):
+        out = np.clip(np.rint(out), 0, 255)
+
     mask = (grid[:, 0] < 0) | (grid[:, 1] < 0)
     mask = mask[:, None].repeat(pers.shape[1], axis=1)
     out[mask] = 0
