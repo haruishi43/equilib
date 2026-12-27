@@ -157,6 +157,10 @@ def run(
     else:
         out = numpy_grid_sample(img=src, grid=grid, out=out, mode=mode)
 
+    # the cast to uint8 truncates, and wraps around if bicubic overshoots
+    if src_dtype == np.dtype(np.uint8):
+        out = np.clip(np.rint(out), 0, 255)
+
     # clip by input
     out = (
         out.astype(src_dtype)
